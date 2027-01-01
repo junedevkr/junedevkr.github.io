@@ -118,9 +118,10 @@ h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
 @keyframes shape-glow{from{filter:drop-shadow(0 0 .2px rgba(196,166,255,.15))}to{filter:drop-shadow(0 0 1.1px rgba(196,166,255,.75))}}
 [data-leave]{opacity:0}
 .no-fade .slide>h1,.no-fade .slide>.body,.no-fade .slide::before{transition:none}
+.no-shine :is(.glow-card,.slide>h1,.glow,.stage [data-glow]){animation:none}
 </style></head><body>
 <style>
-:root{--speed:1.5;--fade:0}
+:root{--speed:1.5;--fade:1;--shine:0}
 .slide *{letter-spacing:-.025em}
 .t1,.t2,.spark,.lead,.pan,.stage [font-weight="900"]{font-family:Paperlogy,var(--sans)}h1,.huge,.t1,.t2,.spark,.lead,.pan,.stage [font-weight="900"]{letter-spacing:0}
 .slide{--ink:#fff;--sub:#b9aedb;--g1:#fff;--g2:#f3ecff;--g3:#c4a6ff}
@@ -177,8 +178,10 @@ h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--speed')) || 1;
   // --fade:0이면 서서히 나타나는 대신 제 차례에 바로 나타난다. 선을 그리는 움직임은 그대로다.
-  const fading = getComputedStyle(document.documentElement).getPropertyValue('--fade').trim() !== '0';
+  const isOn = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() !== '0';
+  const fading = isOn('--fade');
   document.documentElement.classList.toggle('no-fade', !fading);
+  document.documentElement.classList.toggle('no-shine', !isOn('--shine'));
   const EASE = 'cubic-bezier(.2,.8,.2,1)';
   let index = -1;
   let motion = null;
