@@ -26,7 +26,7 @@ background:linear-gradient(118deg,transparent 78%,rgba(120,70,230,.16) 78% 88%,t
 .box.strong{--g1:#fff;--g2:#fff;--g3:#fff;--ink:#fff;--sub:#fff;border-color:#c58bff;background:linear-gradient(100deg,#4a1b9e,#7a2fd0 55%,#a5369f)}
 
 :root{--speed:1;--bar:2.75rem;--outside:#0a0812}
-:root:fullscreen{--bar:0px}
+:root.present{--bar:0px}
 @page{size:338mm 190.2mm;margin:0}
 *{print-color-adjust:exact;-webkit-print-color-adjust:exact;box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--outside);overflow:hidden}
@@ -100,8 +100,10 @@ table.card{border-collapse:separate;border-spacing:0;border-radius:.8em;overflow
 .progress i.full{--fill:1}
 @media screen{.nav{position:fixed;inset:auto 0 0;height:2.75rem;z-index:4;display:flex;align-items:center;justify-content:center;gap:.5rem;color:#a7a1b5;font-size:.875rem;font-variant-numeric:tabular-nums}
 .nav span{min-width:4rem;text-align:center}
-.nav button{width:44px;height:44px;border:0;background:none;color:inherit;font:400 28px/1 sans-serif;cursor:pointer}.nav button:hover{color:#fff}
-:root:fullscreen .nav{opacity:0;transition:opacity .3s}:root:fullscreen .nav:hover,:root:fullscreen .nav:has(:focus-visible){opacity:1}}
+.nav button{min-width:4rem;height:44px;padding:0 .75rem;border:0;background:none;color:inherit;font:500 .9375rem/1 system-ui,"Malgun Gothic",sans-serif;cursor:pointer}.nav button:hover{color:#fff}
+.nav .fullscreen{position:absolute;right:.5rem}
+.present .nav>*{display:none}.present .nav{pointer-events:none}.present.no-api .nav .fullscreen{display:block;pointer-events:auto;opacity:.5}}
+html{touch-action:manipulation}
 @media print{.nav{display:none}html,body{height:auto;overflow:visible}.slide{--u:3.38mm;position:relative;inset:auto;margin:0;display:flex;break-after:page;break-inside:avoid}.slide:last-of-type{break-after:auto}}
 h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
 .glow-card{--glow:255,215,94;border:.09em solid rgba(var(--glow),.4)}
@@ -455,6 +457,19 @@ h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
     transition.finished.finally(() => { nameShared(to, new Set()); if (index === entered && play) start(); });
   }
 
+  const root = document.documentElement;
+  const setPresenting = (on) => {
+    root.classList.toggle('present', on);
+    full.textContent = on ? '닫기' : '전체 화면';
+    if (on) document.activeElement?.blur();
+  };
+  function toggleFullscreen() {
+    // 아이폰은 전체 화면 API가 없어 조작 막대만 걷어낸다.
+    if (!root.requestFullscreen) { root.classList.add('no-api'); setPresenting(!root.classList.contains('present')); return; }
+    (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => {});
+  }
+  addEventListener('fullscreenchange', () => setPresenting(Boolean(document.fullscreenElement)));
+
   const forward = () => {
     if (settle()) return;
     if (beat < overlays(slides[index]).length) { showBeat(beat + 1); start(); } else go(index + 1);
@@ -467,7 +482,7 @@ h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
       e.preventDefault(); forward(); }
     else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); }
     else if (e.code === 'KeyR') go(index);
-    else if (e.code === 'KeyF') (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    else if (e.code === 'KeyF') toggleFullscreen();
   });
   let touch = null;
   addEventListener('touchstart', (e) => { touch = e.touches[0].clientX; }, { passive: true });
@@ -477,10 +492,12 @@ h1,.xl,.huge{font-family:Paperlogy,var(--sans)}
   }, { passive: false });
   const nav = document.createElement('nav');
   nav.className = 'nav';
-  nav.innerHTML = '<button type="button" aria-label="이전 쪽">‹</button><button type="button" aria-label="다음 쪽">›</button>';
+  nav.innerHTML = '<button type="button">이전</button><button type="button">다음</button><button type="button" class="fullscreen">전체 화면</button>';
+  const [prev, next, full] = nav.children;
   const place = document.createElement('span');
-  nav.firstChild.after(place, progress);
-  nav.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) e.target.blur(); if (e.target === nav.firstChild) back(); else if (e.target === nav.lastChild) forward(); });
+  prev.after(place);
+  nav.append(progress);
+  nav.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail) e.target.blur(); if (e.target === prev) back(); else if (e.target === next) forward(); else if (e.target === full) toggleFullscreen(); });
   document.body.append(nav);
   addEventListener('click', forward);
   addEventListener('beforeprint', () => { settle(); paintForPrint(); });
